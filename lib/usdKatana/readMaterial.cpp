@@ -32,6 +32,7 @@
 #include <cctype>
 #include <map>
 #include <mutex>
+#include <set>
 #include <stack>
 #include <tuple>
 #include <unordered_map>
@@ -455,6 +456,15 @@ static void _ProcessShaderConnections(const UsdPrim& prim,
                     createConnections = false;
                     break;
                 }
+            }
+
+            // If the loop above ended on an input of the Material, it's a promoted parameter.
+            // Don't create a connection: the Material is not in material.nodes, and
+            // material.interface already has it.
+            if (sourcePrim.IsA<UsdShadeMaterial>() &&
+                nodeGraphDestinationSourceType == UsdShadeAttributeType::Input)
+            {
+                continue;
             }
 
             // These targets are local, so include them.
@@ -1082,6 +1092,53 @@ _CreateEnclosingNetworkMaterialLayout(
     return handle;
 }
 
+namespace
+{
+// A NodeGraph only passes a connection through: starting from a connection that lands on a
+// UsdShadeNodeGraph prim, this follows those pass-through connections, through any number of nested
+// NodeGraphs, to the first prim that is a shader.
+bool resolveNodeGraphPassthrough(UsdPrim* prim, TfToken* name, UsdShadeAttributeType* type)
+{
+    std::set<SdfPath> visited;
+    while (prim->IsValid() && prim->IsA<UsdShadeNodeGraph>() && !prim->IsA<UsdShadeMaterial>())
+    {
+        if (!visited.insert(prim->GetPath()).second)
+        {
+            // Circular connection.
+            return false;
+        }
+        const UsdShadeNodeGraph nodeGraph(*prim);
+        UsdAttribute attr;
+        if (*type == UsdShadeAttributeType::Input)
+        {
+            attr = nodeGraph.GetInput(*name).GetAttr();
+        }
+        else if (*type == UsdShadeAttributeType::Output)
+        {
+            attr = nodeGraph.GetOutput(*name).GetAttr();
+        }
+        if (!attr)
+        {
+            return false;
+        }
+        SdfPathVector sources;
+        attr.GetConnections(&sources);
+        if (sources.empty() || !sources.front().IsPropertyPath())
+        {
+            return false;
+        }
+        const UsdPrim sourcePrim = prim->GetStage()->GetPrimAtPath(sources.front().GetPrimPath());
+        if (!sourcePrim)
+        {
+            return false;
+        }
+        std::tie(*name, *type) = UsdShadeUtils::GetBaseNameAndType(sources.front().GetNameToken());
+        *prim = sourcePrim;
+    }
+    return prim->IsValid();
+}
+}  // namespace
+
 FnKat::Attribute _GetMaterialAttr(const UsdShadeMaterial& materialSchema,
                                   double currentTime,
                                   const std::string& defaultTargetName,
@@ -1249,9 +1306,16 @@ FnKat::Attribute _GetMaterialAttr(const UsdShadeMaterial& materialSchema,
             UsdShadeAttributeType sourceType;
             materialOutput.GetConnectedSource(&materialOutSource, &sourceName,
                                               &sourceType);
+            UsdPrim terminalPrim = materialOutSource.GetPrim();
+            // Filter out NodeGraphs prims of the network.
+            if (!resolveNodeGraphPassthrough(&terminalPrim, &sourceName, &sourceType))
+            {
+                FnLogWarn("Could not resolve the shader connected to "
+                          << materialOutput.GetAttr().GetPath() << " through its NodeGraph.");
+                continue;
+            }
             // Get nested name of connected shader with optional delimiter.
-            const std::string shaderName =
-                UsdKatanaUtils::GenerateShadingNodeHandle(materialOutSource.GetPrim());
+            const std::string shaderName = UsdKatanaUtils::GenerateShadingNodeHandle(terminalPrim);
             const std::string katanaTerminalPortName =
                 katanaTerminalName + "Port";
             terminalsBuilder.set(katanaTerminalName.c_str(), FnKat::StringAttribute(shaderName));

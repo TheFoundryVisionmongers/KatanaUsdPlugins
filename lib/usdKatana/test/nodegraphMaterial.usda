@@ -1,0 +1,74 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+)
+
+def Scope "root"
+{
+    def Material "NodeGraphMaterial"
+    {
+        token outputs:surface.connect = </root/NodeGraphMaterial/nodegraph.outputs:surface>
+
+        def NodeGraph "nodegraph"
+        {
+            token outputs:surface.connect = </root/NodeGraphMaterial/nodegraph/usdpreviewsurface.outputs:surface>
+
+            def Shader "usdpreviewsurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                token outputs:surface
+            }
+        }
+    }
+
+    def Material "NestedNodeGraphMaterial"
+    {
+        token outputs:surface.connect = </root/NestedNodeGraphMaterial/outer.outputs:surface>
+
+        def NodeGraph "outer"
+        {
+            token outputs:surface.connect = </root/NestedNodeGraphMaterial/outer/inner.outputs:surface>
+
+            def NodeGraph "inner"
+            {
+                token outputs:surface.connect = </root/NestedNodeGraphMaterial/outer/inner/shader.outputs:surface>
+
+                def Shader "shader"
+                {
+                    uniform token info:id = "UsdPreviewSurface"
+                    token outputs:surface
+                }
+            }
+        }
+    }
+
+    def Material "DanglingNodeGraphMaterial"
+    {
+        token outputs:surface.connect = </root/DanglingNodeGraphMaterial/nodegraph.outputs:surface>
+
+        def NodeGraph "nodegraph"
+        {
+            token outputs:surface
+        }
+    }
+
+    def Material "PromotedInputNodeGraphMaterial"
+    {
+        float inputs:roughness = 0.3
+        token outputs:surface.connect = </root/PromotedInputNodeGraphMaterial/nodegraph.outputs:surface>
+
+        def NodeGraph "nodegraph"
+        {
+            float inputs:roughness = 0.3
+            float inputs:roughness.connect = </root/PromotedInputNodeGraphMaterial.inputs:roughness>
+            token outputs:surface.connect = </root/PromotedInputNodeGraphMaterial/nodegraph/usdpreviewsurface.outputs:surface>
+
+            def Shader "usdpreviewsurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:roughness.connect = </root/PromotedInputNodeGraphMaterial/nodegraph.inputs:roughness>
+                token outputs:surface
+            }
+        }
+    }
+}

@@ -60,22 +60,22 @@ class "FnNodeGraphAPI" (
     }
 )
 {
-    uniform float2 foundry:ui:nodegraph:node:inputsPos = (0, 0) (
+    uniform float2 foundry:ui:nodegraph:node:inputsTerminalPos = (0, 0) (
         customData = {
             string userDocBrief = "Position of the Inputs terminal node in the USD Node Graph view."
         }
     )
-    uniform float2 foundry:ui:nodegraph:node:outputsPos = (0, 0) (
+    uniform float2 foundry:ui:nodegraph:node:outputsTerminalPos = (0, 0) (
         customData = {
             string userDocBrief = "Position of the Outputs terminal node in the USD Node Graph view."
         }
     )
-    uniform token foundry:ui:nodegraph:node:inputsExpansionState = "open" (
+    uniform token foundry:ui:nodegraph:node:inputsTerminalExpansionState = "open" (
         customData = {
             string userDocBrief = "Expansion state of the Inputs terminal node in the USD Node Graph view."
         }
     )
-    uniform token foundry:ui:nodegraph:node:outputsExpansionState = "open" (
+    uniform token foundry:ui:nodegraph:node:outputsTerminalExpansionState = "open" (
         customData = {
             string userDocBrief = "Expansion state of the Outputs terminal node in the USD Node Graph view."
         }
