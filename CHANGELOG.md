@@ -1,5 +1,12 @@
 # Change List
 
+# 26.08_fn1
+
+- KAT-12492 - Katana now ships with USD 26.08. The /bigobj compiler option is now used for all Windows build configurations.
+- KAT-12443 - Materials containing NodeGraph prims that were created in the UsdMaterialNetwork node and converted with a UsdToKatana node produced an error when viewed in the NetworkMaterialEdit node.
+- KAT-12764 - Converting a Material to USD failed when a shader input was promoted to the Material through a NodeGraph prim, and the whole material was replaced with an error prim.
+- KAT-12624 - Renamed the FnNodeGraphAPI terminal node attributes to inputsTerminalPos, outputsTerminalPos, inputsTerminalExpansionState and outputsTerminalExpansionState.
+
 # 26.03_fn2
 
 - KAT-12314 - Set the FnNodeGraphAPI terminal node position properties to uniform time variability.
